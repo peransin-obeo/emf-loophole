@@ -18,7 +18,6 @@ import org.eclipse.emf.codegen.ecore.genmodel.GenPackage;
 import org.eclipse.emf.common.util.UniqueEList;
 import org.eclipselabs.emf.loophole.internal.model.GenGapModel;
 import org.eclipselabs.emf.loophole.internal.model.GenGapPackage;
-import org.eclipselabs.emf.loophole.internal.model.impl.BasicGenGapModelImpl;
 import org.eclipselabs.emf.loophole.internal.model.metadata.LoopholeFactory;
 
 /**
@@ -34,27 +33,26 @@ public class GenGapModelCustomImpl extends BasicGenGapModelImpl {
 	    if (genModel == null || genModel.eIsProxy() || genModel.eResource() == null)
 	    {
 	      return false;
-	    } else {
-		    genModel.reconcile();
-			for (Iterator<GenGapPackage> i = getGenGapPackages().iterator(); i.hasNext();) {
-				GenGapPackage genPackage = i.next();
-				if (!genPackage.reconcile()) {
-					i.remove();
-				}
+	    } 
+	    genModel.reconcile();
+		for (Iterator<GenGapPackage> i = getGenGapPackages().iterator(); i.hasNext();) {
+			GenGapPackage genPackage = i.next();
+			if (!genPackage.reconcile()) {
+				i.remove();
 			}
-			
-			for (GenPackage genPackage : getMissingGenPackages()) {
-		        GenGapPackage genGapPackage = LoopholeFactory.eINSTANCE.createGenGapPackage();
-		        genGapPackage.setGenPackage(genPackage);
-		        getGenGapPackages().add(genGapPackage);
-		        if (!genGapPackage.reconcile())
-		        {
-		          getGenGapPackages().remove(genPackage);
-		        }
-		      }
-
-		      return !getGenGapPackages().isEmpty();
+		}
+		
+		for (GenPackage genPackage : getMissingGenPackages()) {
+	        GenGapPackage genGapPackage = LoopholeFactory.eINSTANCE.createGenGapPackage();
+	        genGapPackage.setGenPackage(genPackage);
+	        getGenGapPackages().add(genGapPackage);
+	        if (!genGapPackage.reconcile())
+	        {
+	            getGenGapPackages().remove(genGapPackage);
+	        }
 	    }
+
+	    return !getGenGapPackages().isEmpty();
 	}
 
 	protected List<GenPackage> getMissingGenPackages() {

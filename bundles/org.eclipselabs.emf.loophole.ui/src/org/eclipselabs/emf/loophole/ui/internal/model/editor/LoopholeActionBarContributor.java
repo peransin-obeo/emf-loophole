@@ -55,6 +55,7 @@ import org.eclipse.ui.IWorkbench;
 import org.eclipse.ui.IWorkingSet;
 import org.eclipse.ui.PartInitException;
 import org.eclipse.ui.PlatformUI;
+import org.eclipselabs.emf.loophole.internal.generator.GenGapModelUtil;
 import org.eclipselabs.emf.loophole.internal.model.GenGapModel;
 import org.eclipselabs.emf.loophole.internal.model.GenGapPackage;
 import org.eclipselabs.emf.loophole.ui.internal.LoopholeUIPlugin;
@@ -531,7 +532,7 @@ public class LoopholeActionBarContributor
 	          if (object instanceof GenGapPackage)
 	          {
 	            genBase = ((GenGapPackage) object).getGenPackage();
-	            genGapModel = ((GenGapPackage) object).getGenGapModel();
+	            genGapModel = GenGapModelUtil.getRootGenGapModel((GenGapPackage) object);
 	            
 				genModel = genBase.getGenModel();
 	          }

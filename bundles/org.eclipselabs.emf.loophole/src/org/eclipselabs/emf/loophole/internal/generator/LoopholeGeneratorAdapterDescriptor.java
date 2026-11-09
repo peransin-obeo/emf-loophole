@@ -37,6 +37,10 @@ import org.eclipselabs.emf.loophole.internal.model.GenGapPackage;
  */
 public class LoopholeGeneratorAdapterDescriptor implements GeneratorAdapterFactory.Descriptor {
 
+	interface CustomClassCall { // Should be BiFunction
+		String apply(GenGapPackage pkg, GenClass clss);
+	}
+	
 	private final GenGapModel genGapModel;
 
 	public LoopholeGeneratorAdapterDescriptor(GenGapModel genGapModel) {
@@ -44,45 +48,70 @@ public class LoopholeGeneratorAdapterDescriptor implements GeneratorAdapterFacto
 	}
 	
 	protected Map<String, String> createModelMapper(GenGapModel genGapModel) {
-		Map<String, String> qNameToCustomQName = new HashMap<String, String>();
-		for(GenGapPackage genGapPackage: genGapModel.getGenGapPackages()) {
-			for (GenClass genClass : genGapPackage.getGenPackage().getGenClasses()) {
-				qNameToCustomQName.put(
-						genClass.getQualifiedClassName(),
-						genGapPackage.getCustomQualifiedClassName(genClass));
+		return createMapper(genGapModel, new CustomClassCall() {
+			public String apply(GenGapPackage genGapPackage, GenClass genClass) {
+				return genGapPackage.getCustomQualifiedClassName(genClass);
 			}
-		}
-		return Collections.unmodifiableMap(qNameToCustomQName);
+		});
 	}
 	
 	protected Map<String, String> createEditMapper(GenGapModel genGapModel) {
-		Map<String, String> qNameToCustomQName = new HashMap<String, String>();
-		for(GenGapPackage genGapPackage: genGapModel.getGenGapPackages()) {
-			for (GenClass genClass : genGapPackage.getGenPackage().getGenClasses()) {
-				qNameToCustomQName.put(
-						genClass.getQualifiedProviderClassName(),
-						genGapPackage.getCustomQualifiedProviderClassName(genClass));
+		return createMapper(genGapModel, new CustomClassCall() {
+			public String apply(GenGapPackage genGapPackage, GenClass genClass) {
+				return genGapPackage.getCustomQualifiedProviderClassName(genClass);
 			}
+		});
+	}
+	
+	protected Map<String, String> createMapper(GenGapModel genGapModel, CustomClassCall classProvider) {
+		Map<String, String> qNameToCustomQName = new HashMap<String, String>();
+		
+		for(GenGapPackage genGapPackage: genGapModel.getGenGapPackages()) {
+			fillCustomNames(qNameToCustomQName, genGapPackage, classProvider);
 		}
 		return Collections.unmodifiableMap(qNameToCustomQName);
+	}
+
+	protected Map<String, String> fillCustomNames(Map<String, String> register, GenGapPackage genGapPackage, CustomClassCall classProvider) {
+		for (GenClass genClass : genGapPackage.getGenPackage().getGenClasses()) {
+			register.put(genClass.getQualifiedClassName(), classProvider.apply(genGapPackage, genClass));
+		}
+		for(GenGapPackage nestedPackage: genGapPackage.getNestedGenGapPackages()) {
+			fillCustomNames(register, nestedPackage, classProvider);
+		}
+		return register;
 	}
 	
 	public GeneratorAdapterFactory createAdapterFactory() {
 		return new LoopholeGenModelGeneratorAdapterFactory();
 	}
 	
+	protected void appendCopyright(StringBuilder sb) {
+		if (genGapModel.getGenModel().getCopyrightText() != null) {
+			sb.append("/*\n");
+			sb.append(genGapModel.getGenModel().getCopyright(" *")).append("\n");
+			sb.append(" */\n");
+		}
+	}
+	
+	protected String appendImportClass(StringBuilder sb, String customPackageName, String className) {
+		int lastIndexOfDot = className.lastIndexOf('.');
+		String packageName = className.substring(lastIndexOfDot+1);
+		if (!customPackageName.equals(packageName)) {
+			sb.append("import ").append(className).append(";\n");
+		}
+		return className.substring(lastIndexOfDot+1);
+	}
+	
 	protected void generateCustomClass(String className, String customClassName, URI path) {
 		StringBuilder sb =new StringBuilder();
-		sb.append("/**\n");
-		if (genGapModel.getGenModel().getCopyrightText() != null) {
-			sb.append(genGapModel.getGenModel().getCopyright(" *")).append("\n");
-		}
-		sb.append(" */\n");
-		int lastIndexOfDot = className.lastIndexOf('.');
+		appendCopyright(sb);
 		int customLastIndexOfDot = customClassName.lastIndexOf('.');
-		sb.append("package ").append(customClassName.substring(0, customLastIndexOfDot)).append(";\n\n");
-		sb.append("import ").append(className).append(";\n\n");
-		sb.append("public class ").append(customClassName.substring(customLastIndexOfDot+1)).append(" extends ").append(className.substring(lastIndexOfDot+1)).append(" {\n\n");
+		String customPackageName = customClassName.substring(0, customLastIndexOfDot);
+		sb.append("package ").append(customPackageName).append(";\n\n");
+		String simpleClassname = appendImportClass(sb, customPackageName, className);
+		sb.append("\n");
+		sb.append("public class ").append(customClassName.substring(customLastIndexOfDot+1)).append(" extends ").append(simpleClassname).append(" {\n\n");
 		sb.append("}\n");
 		
 		try {
@@ -96,17 +125,14 @@ public class LoopholeGeneratorAdapterDescriptor implements GeneratorAdapterFacto
 	
 	protected void generateCustomProvider(String className, String customClassName, URI path) {
 		StringBuilder sb =new StringBuilder();
-		sb.append("/**\n");
-		if (genGapModel.getGenModel().getCopyrightText() != null) {
-			sb.append(genGapModel.getGenModel().getCopyright(" *")).append("\n");
-		}
-		sb.append(" */\n");
-		int lastIndexOfDot = className.lastIndexOf('.');
+		appendCopyright(sb);
 		int customLastIndexOfDot = customClassName.lastIndexOf('.');
-		sb.append("package ").append(customClassName.substring(0, customLastIndexOfDot)).append(";\n\n");
+		String customPackageName = customClassName.substring(0, customLastIndexOfDot);
+		sb.append("package ").append(customPackageName).append(";\n\n");
 		sb.append("import org.eclipse.emf.common.notify.AdapterFactory;\n");
-		sb.append("import ").append(className).append(";\n\n");
-		sb.append("public class ").append(customClassName.substring(customLastIndexOfDot+1)).append(" extends ").append(className.substring(lastIndexOfDot+1)).append(" {\n\n");
+		String simpleClassname = appendImportClass(sb, customPackageName, className);
+		sb.append("\n");
+		sb.append("public class ").append(customClassName.substring(customLastIndexOfDot+1)).append(" extends ").append(simpleClassname).append(" {\n\n");
 		sb.append("\tpublic ").append(customClassName.substring(customLastIndexOfDot+1)).append("(AdapterFactory adapterFactory) {\n");
 		sb.append("\t\tsuper(adapterFactory);\n");
 		sb.append("\t}\n");
@@ -246,10 +272,11 @@ public class LoopholeGeneratorAdapterDescriptor implements GeneratorAdapterFacto
 			protected String getModelImportedName(String importQualifiedName) {
 				String customImportQualifiedName = modelQNameToCustomQName.get(importQualifiedName);
 				if (customImportQualifiedName != null) {
-					boolean exists = URIConverter.INSTANCE.exists(createURI(genGapModel.getCustomModelDirectory(), customImportQualifiedName), null);
+					URI classSourcePath = createURI(genGapModel.getCustomModelDirectory(), customImportQualifiedName);
+					boolean exists = URIConverter.INSTANCE.exists(classSourcePath, null);
 					if (!exists) {
 						if (genGapModel.isGenerateCustomClasses()) {
-							generateCustomClass(importQualifiedName,customImportQualifiedName,createURI(genGapModel.getCustomModelDirectory(), customImportQualifiedName));
+							generateCustomClass(importQualifiedName,customImportQualifiedName,classSourcePath);
 						} else {
 							customImportQualifiedName = null;
 						}
@@ -261,10 +288,11 @@ public class LoopholeGeneratorAdapterDescriptor implements GeneratorAdapterFacto
 			protected String getEditImportedName(String importQualifiedName) {
 				String customImportQualifiedName = editQNameToCustomQName.get(importQualifiedName);
 				if (customImportQualifiedName != null) {
-					boolean exists = URIConverter.INSTANCE.exists(createURI(genGapModel.getCustomEditDirectory(), customImportQualifiedName), null);
+					URI classSourcePath = createURI(genGapModel.getCustomEditDirectory(), customImportQualifiedName);
+					boolean exists = URIConverter.INSTANCE.exists(classSourcePath, null);
 					if (!exists) {
 						if (genGapModel.isGenerateCustomProviders()) {
-							generateCustomProvider(importQualifiedName,customImportQualifiedName,createURI(genGapModel.getCustomEditDirectory(), customImportQualifiedName));
+							generateCustomProvider(importQualifiedName,customImportQualifiedName,classSourcePath);
 						} else {
 							customImportQualifiedName = null;
 						}

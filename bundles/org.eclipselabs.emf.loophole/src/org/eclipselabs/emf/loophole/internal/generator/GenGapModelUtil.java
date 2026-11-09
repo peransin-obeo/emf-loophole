@@ -14,12 +14,12 @@ import java.util.Map;
 
 import org.eclipse.emf.codegen.ecore.generator.Generator;
 import org.eclipse.emf.codegen.ecore.genmodel.GenModel;
-import org.eclipse.emf.codegen.ecore.genmodel.GenModelPackage;
 import org.eclipse.emf.codegen.ecore.genmodel.impl.GenModelPackageImpl;
 import org.eclipse.emf.codegen.merge.java.JControlModel;
 import org.eclipse.jdt.core.JavaCore;
 import org.eclipse.jdt.core.formatter.DefaultCodeFormatterConstants;
 import org.eclipselabs.emf.loophole.internal.model.GenGapModel;
+import org.eclipselabs.emf.loophole.internal.model.GenGapPackage;
 
 public class GenGapModelUtil {
 
@@ -68,5 +68,14 @@ public class GenGapModelUtil {
 	      jControlModel.setConvertToStandardBraceStyle(DefaultCodeFormatterConstants.END_OF_LINE.equals(braceStyle));
 	    }
 	    return generator;
+	  }
+	  
+	  public static GenGapModel getRootGenGapModel(GenGapPackage genGapPackage)
+	  {
+		  GenGapPackage parent = genGapPackage.getSuperGenGapPackage();
+		  if (parent != null) {
+			  return getRootGenGapModel(parent);
+		  }
+		  return genGapPackage.getGenGapModel();
 	  }
 }

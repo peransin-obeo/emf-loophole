@@ -15,8 +15,9 @@ import java.util.Iterator;
 
 import org.eclipse.emf.codegen.ecore.genmodel.GenClass;
 import org.eclipse.emf.codegen.ecore.genmodel.GenPackage;
+import org.eclipse.emf.ecore.EPackage;
+import org.eclipselabs.emf.loophole.internal.generator.GenGapModelUtil;
 import org.eclipselabs.emf.loophole.internal.model.GenGapPackage;
-import org.eclipselabs.emf.loophole.internal.model.impl.BasicGenGapPackageImpl;
 import org.eclipselabs.emf.loophole.internal.model.metadata.LoopholeFactory;
 
 /**
@@ -55,25 +56,29 @@ public class GenGapPackageCustomImpl extends BasicGenGapPackageImpl {
 	 */
 	@Override
 	public boolean reconcile(GenGapPackage oldGenGapPackage) {
-		if (genPackage != null) {
-			if (genPackage.getEcorePackage().getNsURI() == null?
-					genPackage.getEcorePackage().getName().equals(oldGenGapPackage.getGenPackage().getEcorePackage().getName()) :
-					genPackage.getEcorePackage().getNsURI().equals(oldGenGapPackage.getGenPackage().getEcorePackage().getNsURI())) {
-				for (GenGapPackage nestedGenGapPackage : getNestedGenGapPackages()) {
-			        for (GenGapPackage oldNestedGenGapPackage : oldGenGapPackage.getNestedGenGapPackages()) {
-			          if (nestedGenGapPackage.reconcile(oldNestedGenGapPackage)) {
-			            break;
-			          }
-			        }
-			      }
-				reconcileSettings(oldGenGapPackage);
-				return true;
-			} else {
-				return false;
-			}
-		} else {
+		if (!isEPackageMatching(oldGenGapPackage)) {
 			return false;
 		}
+
+		for (GenGapPackage nestedGenGapPackage : getNestedGenGapPackages()) {
+			for (GenGapPackage oldNestedGenGapPackage : oldGenGapPackage.getNestedGenGapPackages()) {
+				if (nestedGenGapPackage.reconcile(oldNestedGenGapPackage)) {
+					break;
+				}
+			}
+		}
+		reconcileSettings(oldGenGapPackage);
+		return true;
+	}
+
+	private boolean isEPackageMatching(GenGapPackage other) {
+		if (genPackage == null) {
+			return false;
+		}
+		EPackage otherPackage = other.getGenPackage().getEcorePackage();
+		EPackage targetPackage = genPackage.getEcorePackage();
+		return targetPackage.getNsURI() == null ? targetPackage.getName().equals(otherPackage.getName())
+				: targetPackage.getNsURI().equals(otherPackage.getNsURI());
 	}
 
 	/**
@@ -90,11 +95,11 @@ public class GenGapPackageCustomImpl extends BasicGenGapPackageImpl {
 	public void initialize(GenPackage genPackage) {
 		if (genPackage != getGenPackage()) {
 			setGenPackage(genPackage);
-			
+
 			setCustomClassPackageSuffix(genPackage.getClassPackageSuffix());
 			setCustomProviderPackageSuffix(genPackage.getProviderPackageSuffix());
 		}
-		
+
 		for (GenPackage nestedGenPackage : genPackage.getNestedGenPackages()) {
 			GenGapPackage nestedGenGapPackage = LoopholeFactory.eINSTANCE.createGenGapPackage();
 			getNestedGenGapPackages().add(nestedGenGapPackage);
@@ -102,11 +107,6 @@ public class GenGapPackageCustomImpl extends BasicGenGapPackageImpl {
 		}
 	}
 
-	/**
-	 * {@inheritDoc}
-	 * 
-	 * @see org.eclipselabs.emf.loophole.internal.model.impl.BasicGenGapPackageImpl#findGenGapPackage(org.eclipse.emf.codegen.ecore.genmodel.GenPackage)
-	 */
 	public GenGapPackage findGenGapPackage(GenPackage genPackage) {
 		for (GenGapPackage genGapPackage : getNestedGenGapPackages()) {
 			if (genGapPackage.getGenPackage() == genPackage) {
@@ -115,38 +115,31 @@ public class GenGapPackageCustomImpl extends BasicGenGapPackageImpl {
 		}
 		return null;
 	}
-	
-	protected String getCustomClassName(GenClass genClass) {
-	    return MessageFormat.format(getGenGapModel().getCustomClassNamePattern(), genClass.getName());
-	}
-	
-	/** 
-	 * {@inheritDoc}
-	 * @see org.eclipselabs.emf.loophole.internal.model.impl.BasicGenGapPackageImpl#getCustomQualifiedClassName(org.eclipse.emf.codegen.ecore.genmodel.GenClass)
-	 */
+
 	@Override
 	public String getCustomQualifiedClassName(GenClass genClass) {
+		String packagePath;
 		if (getCustomClassPackageSuffix() != null) {
-			return genClass.getGenPackage().getQualifiedPackageName() + "." + getCustomClassPackageSuffix() + "." + getCustomClassName(genClass);
+			packagePath = genClass.getGenPackage().getQualifiedPackageName() + "." + getCustomClassPackageSuffix();
 		} else {
-			return genClass.getGenPackage().getClassPackageName() + "." + getCustomClassName(genClass);
+			packagePath = genClass.getGenPackage().getClassPackageName();
 		}
+		return packagePath + "." + applyNamePattern(genClass.getClassName());
 	}
-	
-	protected String getCustomProviderClassName(GenClass genClass) {
-	    return MessageFormat.format(getGenGapModel().getCustomClassNamePattern(), genClass.getProviderClassName());
-	}
-	
-	/** 
-	 * {@inheritDoc}
-	 * @see org.eclipselabs.emf.loophole.internal.model.impl.BasicGenGapPackageImpl#getCustomQualifiedProviderClassName(org.eclipse.emf.codegen.ecore.genmodel.GenClass)
-	 */
+
 	@Override
 	public String getCustomQualifiedProviderClassName(GenClass genClass) {
+		String packagePath;
 		if (getCustomProviderPackageSuffix() != null) {
-			return genClass.getGenPackage().getQualifiedPackageName() + "." + getCustomProviderPackageSuffix() + "." + getCustomProviderClassName(genClass);
+			packagePath = genClass.getGenPackage().getQualifiedPackageName() + "." + getCustomProviderPackageSuffix();
 		} else {
-			return genPackage.getProviderPackageName() + "." + getCustomProviderClassName(genClass);
+			packagePath = genPackage.getProviderPackageName();
 		}
+		return packagePath + "." + applyNamePattern(genClass.getProviderClassName());
 	}
+
+	protected String applyNamePattern(String className) {
+		return MessageFormat.format(GenGapModelUtil.getRootGenGapModel(this).getCustomClassNamePattern(), className);
+	}
+
 }
