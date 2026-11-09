@@ -30,6 +30,7 @@
   <properties>
     <tycho-version>0.17.0</tycho-version>
     <tycho-extras-version>0.17.0</tycho-extras-version>
+    <targetPlatform>4.3-kepler</targetPlatform>
   </properties>
 
   <modules>
@@ -82,27 +83,12 @@
                       <environment>
                           <os>win32</os>
                           <ws>win32</ws>
-                          <arch>x86</arch>
-                      </environment>
-                      <environment>
-                          <os>win32</os>
-                          <ws>win32</ws>
                           <arch>x86_64</arch>
                       </environment>
                       <environment>
                           <os>linux</os>
                           <ws>gtk</ws>
-                          <arch>x86</arch>
-                      </environment>
-                      <environment>
-                          <os>linux</os>
-                          <ws>gtk</ws>
                           <arch>x86_64</arch>
-                      </environment>
-                      <environment>
-                          <os>macosx</os>
-                          <ws>cocoa</ws>
-                          <arch>x86</arch>
                       </environment>
                       <environment>
                           <os>macosx</os>
@@ -110,6 +96,14 @@
                           <arch>x86_64</arch>
                       </environment>
                   </environments>
+                  <target>
+		              <artifact>
+		                <groupId>org.eclipselabs.emf.loophole</groupId>
+		                <artifactId>emf.loophole-parent</artifactId>
+		                <version>1.0.0-SNAPSHOT</version>
+		                <classifier>targetPlatforms/${targetPlatform}</classifier>
+		              </artifact>
+		          </target>
               </configuration>	          
           </plugin>       
           <!-- enable source bundle generation -->
@@ -229,135 +223,6 @@
 </build>
 
 <profiles>
-  <profile>
-    <id>kepler</id>
-    <activation>
-      <activeByDefault>false</activeByDefault>
-    </activation>
-    <build>
-      <plugins>
-        <plugin>
-          <groupId>org.eclipse.tycho</groupId>
-          <artifactId>target-platform-configuration</artifactId>
-          <version>${tycho-version}</version>
-          <configuration>
-            <target>
-              <artifact>
-                <groupId>org.eclipselabs.emf.loophole</groupId>
-                <artifactId>emf.loophole-parent</artifactId>
-                <version>1.0.0-SNAPSHOT</version>
-                <classifier>targetPlatforms/4.3-kepler</classifier>
-              </artifact>
-            </target>
-          </configuration>
-        </plugin>
-      </plugins>
-    </build>
-  </profile>
-
-  <profile>
-    <id>juno</id>
-    <activation>
-      <activeByDefault>false</activeByDefault>
-    </activation>
-    <build>
-      <plugins>
-        <plugin>
-          <groupId>org.eclipse.tycho</groupId>
-          <artifactId>target-platform-configuration</artifactId>
-          <version>${tycho-version}</version>
-          <configuration>
-            <target>
-              <artifact>
-                <groupId>org.eclipselabs.emf.loophole</groupId>
-                <artifactId>emf.loophole-parent</artifactId>
-                <version>1.0.0-SNAPSHOT</version>
-                <classifier>targetPlatforms/4.2-juno</classifier>
-              </artifact>
-            </target>
-          </configuration>
-        </plugin>
-      </plugins>
-    </build>
-  </profile>
-
-  <profile>
-    <id>indigo</id>
-    <activation>
-      <activeByDefault>false</activeByDefault>
-    </activation>
-    <build>
-      <plugins>
-        <plugin>
-          <groupId>org.eclipse.tycho</groupId>
-          <artifactId>target-platform-configuration</artifactId>
-          <version>${tycho-version}</version>
-          <configuration>
-            <target>
-              <artifact>
-                <groupId>org.eclipselabs.emf.loophole</groupId>
-                <artifactId>emf.loophole-parent</artifactId>
-                <version>1.0.0-SNAPSHOT</version>
-                <classifier>targetPlatforms/3.7-indigo</classifier>
-              </artifact>
-            </target>
-          </configuration>
-        </plugin>
-      </plugins>
-    </build>
-  </profile>
-
-  <profile>
-    <id>helios</id>
-    <activation>
-      <activeByDefault>false</activeByDefault>
-    </activation>
-    <build>
-      <plugins>
-        <plugin>
-          <groupId>org.eclipse.tycho</groupId>
-          <artifactId>target-platform-configuration</artifactId>
-          <version>${tycho-version}</version>
-          <configuration>
-            <target>
-              <artifact>
-                <groupId>org.eclipselabs.emf.loophole</groupId>
-                <artifactId>emf.loophole-parent</artifactId>
-                <version>1.0.0-SNAPSHOT</version>
-                <classifier>targetPlatforms/3.6-helios</classifier>
-              </artifact>
-            </target>
-          </configuration>
-        </plugin>
-      </plugins>
-    </build>
-  </profile>
-
-  <profile>
-    <id>galileo</id>
-    <activation>
-      <activeByDefault>true</activeByDefault>
-    </activation>
-    <build>
-      <plugins>
-        <plugin>
-          <groupId>org.eclipse.tycho</groupId>
-          <artifactId>target-platform-configuration</artifactId>
-          <version>${tycho-version}</version>
-          <configuration>
-            <target>
-              <artifact>
-                <groupId>org.eclipselabs.emf.loophole</groupId>
-                <artifactId>emf.loophole-parent</artifactId>
-                <version>1.0.0-SNAPSHOT</version>
-                <classifier>targetPlatforms/3.5-galileo</classifier>
-              </artifact>
-            </target>
-          </configuration>
-        </plugin>
-      </plugins>
-    </build>
-  </profile>
 
     <profile>
         <id>quality</id>
@@ -393,11 +258,9 @@
         </build>
     </profile>
 
+
     <profile>
-        <id>checkstyle</id>
-        <activation>
-            <activeByDefault>false</activeByDefault>
-        </activation>
+        <id>static-checks</id>
         <build>
             <plugins>
                 <plugin>
@@ -417,23 +280,6 @@
                         </execution>
                     </executions>
                 </plugin>
-            </plugins>
-        </build>
-    </profile>
-
-    <profile>
-        <id>coverage</id>
-        <activation>
-            <activeByDefault>false</activeByDefault>
-        </activation>
-        <modules>
-            <module>org.eclemma.runtime.equinox</module>
-        </modules>
-    </profile>
-    <profile>
-        <id>static-checks</id>
-        <build>
-            <plugins>
                 <plugin>
                     <groupId>org.codehaus.mojo</groupId>
                     <artifactId>findbugs-maven-plugin</artifactId>
