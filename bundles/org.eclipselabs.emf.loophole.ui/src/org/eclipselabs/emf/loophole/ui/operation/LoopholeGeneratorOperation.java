@@ -8,7 +8,7 @@
  * Contributors:
  *      Obeo - initial API and implementation
  */
-package org.eclipselabs.emf.loophole.ui.internal.model.editor;
+package org.eclipselabs.emf.loophole.ui.operation;
 
 import java.lang.reflect.InvocationTargetException;
 import java.util.List;
@@ -28,29 +28,45 @@ import org.eclipselabs.emf.loophole.internal.model.GenGapModel;
 public class LoopholeGeneratorOperation extends GeneratorOperation {
 
 	private GenGapModel genGapModel;
-
-	public LoopholeGeneratorOperation(Shell arg0, List<Object[]> arg1) {
-		super(arg0, arg1);
+    
+	public LoopholeGeneratorOperation(Shell shell, List<Object[]> generatorAndArgumentsList) {
+		super(shell, generatorAndArgumentsList);
 	}
 
-	public LoopholeGeneratorOperation(Shell arg0) {
-		super(arg0);
+	public LoopholeGeneratorOperation(Shell shell) {
+		super(shell);
+	}
+	
+	protected IFolder prepareFolder(Object[] genArgs, SubMonitor subMonitor) throws CoreException {
+        GenModel genModel = genGapModel.getGenModel();
+        
+        String directory = null;
+        boolean clean = false;
+        
+        Object projectType = genArgs[2];        
+        if (GenBaseGeneratorAdapter.MODEL_PROJECT_TYPE.equals(projectType)) {
+            clean = genGapModel.isCleanModelDirectory();
+            directory = genModel.getModelDirectory();
+        } else if (GenBaseGeneratorAdapter.EDIT_PROJECT_TYPE.equals(projectType)) {
+            clean = genGapModel.isCleanEditDirectory();
+            directory = genModel.getEditDirectory();
+        }
+        if (directory == null) {
+            return null;
+        }
+        IFolder folder = ResourcesPlugin.getWorkspace().getRoot().getFolder(new Path(directory));
+        if (clean) {            
+            folder.delete(true, subMonitor.newChild(10));
+        }
+        return folder;
 	}
 	
 	@Override
 	protected void execute(IProgressMonitor progressMonitor) throws CoreException, InvocationTargetException, InterruptedException {
 		SubMonitor subMonitor = SubMonitor.convert(progressMonitor, 100);
 		if (genGapModel != null) {
-			GenModel genModel = genGapModel.getGenModel();
-			for (Object[] generatorAndArguments : generatorAndArgumentsList) {
-				if (genGapModel.isCleanModelDirectory() && GenBaseGeneratorAdapter.MODEL_PROJECT_TYPE.equals(generatorAndArguments[2])) {
-					IFolder modelFolder = ResourcesPlugin.getWorkspace().getRoot().getFolder(new Path(genModel.getModelDirectory()));
-					modelFolder.delete(true, subMonitor.newChild(10));
-				}
-				if (genGapModel.isCleanEditDirectory() && GenBaseGeneratorAdapter.EDIT_PROJECT_TYPE.equals(generatorAndArguments[2])) {
-					IFolder editFolder = ResourcesPlugin.getWorkspace().getRoot().getFolder(new Path(genModel.getEditDirectory()));
-					editFolder.delete(true, subMonitor.newChild(10));
-				} 
+			for (Object[] task : generatorAndArgumentsList) {
+			    prepareFolder(task, subMonitor);
 			}
 		}
 		subMonitor.setWorkRemaining(80);

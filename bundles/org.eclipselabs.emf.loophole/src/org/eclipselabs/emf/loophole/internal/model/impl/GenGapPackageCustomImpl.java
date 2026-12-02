@@ -124,7 +124,7 @@ public class GenGapPackageCustomImpl extends BasicGenGapPackageImpl {
 		} else {
 			packagePath = genClass.getGenPackage().getClassPackageName();
 		}
-		return packagePath + "." + applyNamePattern(genClass.getClassName());
+		return packagePath + "." + applyNamePattern(genClass.getName());
 	}
 
 	@Override

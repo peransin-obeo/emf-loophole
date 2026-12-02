@@ -59,6 +59,7 @@ import org.eclipselabs.emf.loophole.internal.generator.GenGapModelUtil;
 import org.eclipselabs.emf.loophole.internal.model.GenGapModel;
 import org.eclipselabs.emf.loophole.internal.model.GenGapPackage;
 import org.eclipselabs.emf.loophole.ui.internal.LoopholeUIPlugin;
+import org.eclipselabs.emf.loophole.ui.operation.LoopholeGeneratorOperation;
 
 /**
  * This is the action bar contributor for the Loophole model editor.
